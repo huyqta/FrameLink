@@ -52,6 +52,15 @@ public sealed class DeviceRepository(Database db)
         return ids.Count;
     }
 
+    /// <summary>Đặt trạng thái online của một thiết bị; ghi sự kiện online/offline khi thay đổi.</summary>
+    public void SetOnline(long id, bool online)
+    {
+        using var c = db.Open();
+        var changed = c.Execute("UPDATE devices SET is_online=@v, last_seen=CASE WHEN @v=1 THEN @now ELSE last_seen END WHERE id=@id AND is_online<>@v",
+            new { id, v = online ? 1 : 0, now = Database.Now() });
+        if (changed > 0) AddEvent(c, id, online ? "online" : "offline", null);
+    }
+
     public IReadOnlyList<Device> List(string? kind = null, bool? online = null, string? trust = null, string? search = null)
     {
         using var c = db.Open();
@@ -456,6 +465,16 @@ public sealed class AutomationRecord
     public string? LastRun { get; set; }
 }
 
+public sealed class AutomationRun
+{
+    public long Id { get; set; }
+    public long AutomationId { get; set; }
+    public string AutomationName { get; set; } = "";
+    public string StartedAt { get; set; } = "";
+    public string Status { get; set; } = "";
+    public string? Detail { get; set; }
+}
+
 public sealed class AutomationRepository(Database db)
 {
     public IReadOnlyList<AutomationRecord> List()
@@ -477,6 +496,14 @@ public sealed class AutomationRepository(Database db)
     {
         using var c = db.Open();
         c.Execute("DELETE FROM automations WHERE id=@id", new { id });
+    }
+
+    public IReadOnlyList<AutomationRun> Runs(int limit = 50)
+    {
+        using var c = db.Open();
+        return c.Query<AutomationRun>(@"SELECT r.id, r.automation_id, a.name AS automation_name, r.started_at, r.status, r.detail
+                                        FROM automation_runs r JOIN automations a ON a.id = r.automation_id
+                                        ORDER BY r.started_at DESC LIMIT @limit", new { limit }).ToList();
     }
 
     public void RecordRun(long automationId, string status, string? detail)

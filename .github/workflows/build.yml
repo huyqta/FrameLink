@@ -1,0 +1,35 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Test lõi (TV Samsung giả lập)
+        run: dotnet test tests/FrameLink.Core.Tests -c Release
+
+  windows-app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Test lõi trên Windows (DPAPI, ARP Windows)
+        run: dotnet test tests/FrameLink.Core.Tests -c Release
+      - name: Publish app WinUI 3 (x64, self-contained)
+        run: dotnet publish src/FrameLink.App -c Release -r win-x64 -p:Platform=x64 --self-contained -o publish/FrameLink-win-x64
+      - name: Publish CLI
+        run: dotnet publish src/FrameLink.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish/FrameLink-win-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FrameLink-win-x64
+          path: publish/FrameLink-win-x64

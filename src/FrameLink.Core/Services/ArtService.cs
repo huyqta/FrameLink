@@ -10,6 +10,9 @@ using SkiaSharp;
 
 namespace FrameLink.Core.Services;
 
+/// <summary>Neo vùng crop 16:9 khi không chọn vùng thủ công.</summary>
+public enum CropAnchor { Center, Top, Bottom, Left, Right }
+
 /// <summary>Vùng crop theo tỉ lệ 0–1 của ảnh gốc.</summary>
 public sealed record CropRect(double X, double Y, double Width, double Height);
 
@@ -37,7 +40,7 @@ public sealed class ArtService(ArtRepository art, ISecretStore secrets, string a
     /// Nhập một ảnh vào thư viện: crop về 16:9 (giữa ảnh nếu không chỉ định), resize 3840×2160, lưu JPEG q=92.
     /// Ảnh trùng (cùng SHA-256 của file gốc) không nhập lại.
     /// </summary>
-    public async Task<ArtItem> ImportAsync(string sourcePath, CropRect? crop = null, string? matte = null, CancellationToken ct = default)
+    public async Task<ArtItem> ImportAsync(string sourcePath, CropRect? crop = null, string? matte = null, CancellationToken ct = default, CropAnchor anchor = CropAnchor.Center)
     {
         var bytes = await File.ReadAllBytesAsync(sourcePath, ct).ConfigureAwait(false);
         var sha = Convert.ToHexString(SHA256.HashData(bytes));
@@ -47,7 +50,7 @@ public sealed class ArtService(ArtRepository art, ISecretStore secrets, string a
         using var codec = SKCodec.Create(new SKMemoryStream(bytes)) ?? throw new InvalidDataException("Không đọc được ảnh.");
         using var decoded = SKBitmap.Decode(codec) ?? throw new InvalidDataException("Không giải mã được ảnh.");
         using var src = ApplyExifOrientation(decoded, codec.EncodedOrigin);
-        var rect = crop is null ? CenterCrop16x9(src.Width, src.Height) : ToPixels(crop, src.Width, src.Height);
+        var rect = crop is null ? AnchoredCrop16x9(src.Width, src.Height, anchor) : ToPixels(crop, src.Width, src.Height);
 
         using var surface = SKSurface.Create(new SKImageInfo(TargetWidth, TargetHeight, SKColorType.Rgba8888, SKAlphaType.Premul));
         surface.Canvas.Clear(SKColors.Black);
@@ -102,6 +105,19 @@ public sealed class ArtService(ArtRepository art, ISecretStore secrets, string a
         }
         canvas.DrawBitmap(bmp, 0, 0);
         return result;
+    }
+
+    public static PixelRect AnchoredCrop16x9(int w, int h, CropAnchor anchor)
+    {
+        var c = CenterCrop16x9(w, h);
+        return anchor switch
+        {
+            CropAnchor.Top => c with { Y = 0 },
+            CropAnchor.Bottom => c with { Y = h - c.Height },
+            CropAnchor.Left => c with { X = 0 },
+            CropAnchor.Right => c with { X = w - c.Width },
+            _ => c,
+        };
     }
 
     public static PixelRect CenterCrop16x9(int w, int h)

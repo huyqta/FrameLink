@@ -169,3 +169,14 @@ public class ServiceTests
 
     private sealed class SyncProgress<T>(Action<T> a) : IProgress<T> { public void Report(T v) => a(v); }
 }
+
+public class CropTests
+{
+    [Fact]
+    public void Anchored_crop_moves_window()
+    {
+        Assert.Equal(new ArtService.PixelRect(0, 0, 1200, 675), ArtService.AnchoredCrop16x9(1200, 1600, CropAnchor.Top));
+        Assert.Equal(new ArtService.PixelRect(0, 925, 1200, 675), ArtService.AnchoredCrop16x9(1200, 1600, CropAnchor.Bottom));
+        Assert.Equal(new ArtService.PixelRect(320, 0, 1280, 720), ArtService.AnchoredCrop16x9(1600, 720, CropAnchor.Right));
+    }
+}

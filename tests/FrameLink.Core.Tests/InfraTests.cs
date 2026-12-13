@@ -100,3 +100,24 @@ public class InfraTests
         Assert.Equal(2024, info.ModelYear);
     }
 }
+
+public class BackupTests
+{
+    [Fact]
+    public async Task Export_then_import_restores_configuration()
+    {
+        await using var t = await TestHost.StartAsync();
+        var s = await t.PairAsync();
+        t.Host.Catalog.SetFavorite(s, "111299001912", true);
+        t.Host.Macros.Save(new Macro { Name = "Home", Steps = "[{\"key\":\"KEY_HOME\"}]" });
+        var json = t.Host.Backup.Export();
+        Assert.DoesNotContain("12345678", json); // không chứa token
+
+        t.Host.Macros.Delete(t.Host.Macros.List()[0].Id);
+        t.Host.Catalog.SetFavorite(s, "111299001912", false);
+        Assert.True(t.Host.Backup.Import(json) > 5);
+        Assert.Single(t.Host.Macros.List());
+        Assert.True(t.Host.Apps.Get(s.Profile.DeviceId, "111299001912")!.IsFavorite);
+        Assert.Throws<InvalidDataException>(() => t.Host.Backup.Import("{\"format\":\"x\"}"));
+    }
+}

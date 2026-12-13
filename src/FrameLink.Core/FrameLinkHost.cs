@@ -33,6 +33,7 @@ public sealed class FrameLinkHost : IAsyncDisposable
     public ArtService Art { get; }
     public LanScanner Lan { get; }
     public AutomationEngine Automation { get; }
+    public BackupService Backup { get; }
 
     public long? CurrentTvId { get; set; }
     public event Action<TvSession, TvConnectionState>? TvStateChanged;
@@ -62,6 +63,7 @@ public sealed class FrameLinkHost : IAsyncDisposable
         Boost = new TvBoostService(Catalog, Apps, Tvs, Devices);
         Art = new ArtService(ArtRepo, Secrets, Path.Combine(DataDirectory, "art"));
         Lan = new LanScanner(Devices);
+        Backup = new BackupService(Db);
         Automation = new AutomationEngine(Automations, id => GetSession(id), Boost, Catalog, Art);
 
         Devices.PurgeEvents(Settings.GetInt("events_retention_days", 90));

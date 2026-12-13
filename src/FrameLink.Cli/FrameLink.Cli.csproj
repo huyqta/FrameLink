@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- CLI "framelink" để tích hợp Task Scheduler / script (mục 5.5). Chạy được ngay trên Windows. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>framelink</AssemblyName>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FrameLink.Core\FrameLink.Core.csproj" />
+  </ItemGroup>
+</Project>
