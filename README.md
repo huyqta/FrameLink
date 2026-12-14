@@ -24,9 +24,13 @@ Trước khi ghép đôi, trên TV nên bật:
 
 FrameLink tự đọc model, firmware, năm model và các khả năng của TV từ `http://<IP>:8001/api/v2/` khi ghép đôi, nên không cần nhập model bằng tay.
 
+## Nếu app không mở được
+
+Lỗi khởi động được ghi vào `%LOCALAPPDATA%\FrameLink\crash.log` và hiện hộp thoại báo lỗi. Gửi file này khi báo lỗi.
+
 ## CLI
 
-`framelink.exe` dùng chung database với app, tiện cho Task Scheduler hoặc script:
+`cli\framelink.exe` (nằm trong thư mục con `cli\`, vì Windows coi `framelink.exe` và `FrameLink.exe` là cùng một file) dùng chung database với app, tiện cho Task Scheduler hoặc script:
 
 ```text
 framelink discover                 Tìm TV trong mạng (SSDP)

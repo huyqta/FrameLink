@@ -34,14 +34,39 @@ public sealed partial class App : Application, IXamlMetadataProvider
     [STAThread]
     public static void Main(string[] args)
     {
-        WinRT.ComWrappersSupport.InitializeComWrappers();
-        Application.Start(p =>
+        // Lưới an toàn: mọi lỗi khiến app tắt đều được ghi crash.log + hiện hộp thoại, không "tắt im lặng".
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Fatal(e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("Task lỗi không quan sát", e.Exception); e.SetObserved(); };
+        try
         {
-            var ctx = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
-            SynchronizationContext.SetSynchronizationContext(ctx);
-            _ = new App { _startInTray = args.Contains("--tray") };
-        });
+            WinRT.ComWrappersSupport.InitializeComWrappers();
+            Application.Start(p =>
+            {
+                var ctx = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
+                SynchronizationContext.SetSynchronizationContext(ctx);
+                _ = new App { _startInTray = args.Contains("--tray") };
+            });
+        }
+        catch (Exception ex) { Fatal(ex); }
     }
+
+    /// <summary>Ghi lỗi chí mạng ra %LOCALAPPDATA%\FrameLink\crash.log và báo bằng MessageBox Win32 (không cần XAML).</summary>
+    internal static void Fatal(Exception? ex)
+    {
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FrameLink", "crash.log");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.AppendAllText(path, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] FrameLink {typeof(App).Assembly.GetName().Version} / {Environment.OSVersion}{Environment.NewLine}{ex}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch { /* không ghi được log thì vẫn hiện hộp thoại */ }
+        MessageBoxW(IntPtr.Zero,
+            $"FrameLink gặp lỗi và phải đóng.\n\n{ex?.GetType().Name}: {ex?.Message}\n\nChi tiết đã lưu tại:\n{path}",
+            "FrameLink – lỗi", 0x10 /* MB_ICONERROR */);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
 
     public App()
     {
@@ -54,6 +79,12 @@ public sealed partial class App : Application, IXamlMetadataProvider
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        try { Launch(); }
+        catch (Exception ex) { Fatal(ex); Environment.Exit(1); }
+    }
+
+    private void Launch()
     {
         Resources.MergedDictionaries.Add(new XamlControlsResources());
         AppServices.Dispatcher = DispatcherQueue.GetForCurrentThread();
@@ -68,9 +99,16 @@ public sealed partial class App : Application, IXamlMetadataProvider
 
         if (!_startInTray) _main.Activate();
 
-        CreateTray();
-        RegisterHotkeys();
-        StartBackground();
+        // Phần phụ: lỗi ở đây chỉ ghi log, không được làm sập cửa sổ chính.
+        NonFatal("khay hệ thống", CreateTray);
+        NonFatal("phím tắt", RegisterHotkeys);
+        NonFatal("tác vụ nền", StartBackground);
+    }
+
+    private static void NonFatal(string what, Action a)
+    {
+        try { a(); }
+        catch (Exception ex) { Log.Error($"Không khởi tạo được {what}", ex); }
     }
 
     // ───────────────────────── Nền: phiên TV, automation, quét ─────────────────────────

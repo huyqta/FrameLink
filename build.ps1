@@ -15,5 +15,5 @@ if ($Run) {
 dotnet test tests/FrameLink.Core.Tests -c Release
 $out = "publish/FrameLink-win-$Arch"
 dotnet publish src/FrameLink.App -c Release -r "win-$Arch" -p:Platform=$platform --self-contained -o $out
-dotnet publish src/FrameLink.Cli -c Release -r "win-$Arch" --self-contained -p:PublishSingleFile=true -o $out
-Write-Host "Xong: $out\FrameLink.exe (app) và $out\framelink.exe (CLI)"
+dotnet publish src/FrameLink.Cli -c Release -r "win-$Arch" --self-contained -p:PublishSingleFile=true -o "$out\cli"   # thư mục riêng: tránh trùng tên với FrameLink.exe
+Write-Host "Xong: $out\FrameLink.exe (app) và $out\cli\framelink.exe (CLI)"

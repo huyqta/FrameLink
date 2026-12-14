@@ -27,8 +27,9 @@ jobs:
         run: dotnet test tests/FrameLink.Core.Tests -c Release
       - name: Publish app WinUI 3 (x64, self-contained)
         run: dotnet publish src/FrameLink.App -c Release -r win-x64 -p:Platform=x64 --self-contained -o publish/FrameLink-win-x64
+      # CLI vào thư mục con cli/: framelink.exe trùng tên FrameLink.exe trên NTFS (không phân biệt hoa/thường)
       - name: Publish CLI
-        run: dotnet publish src/FrameLink.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish/FrameLink-win-x64
+        run: dotnet publish src/FrameLink.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish/FrameLink-win-x64/cli
       - uses: actions/upload-artifact@v4
         with:
           name: FrameLink-win-x64
