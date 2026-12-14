@@ -18,7 +18,7 @@ public class ProtocolTests
         Assert.Equal("64:1C:AE:11:22:33", tv.WifiMac);
         // token nằm trong secret store, KHÔNG nằm trong SQLite
         Assert.Equal("12345678", t.Secrets.Get(tv.TokenRef!));
-        Assert.DoesNotContain("12345678", File.ReadAllText(t.Host.Db.Path + "-wal", System.Text.Encoding.Latin1) + File.ReadAllText(t.Host.Db.Path, System.Text.Encoding.Latin1));
+        Assert.DoesNotContain("12345678", ReadShared(t.Host.Db.Path + "-wal") + ReadShared(t.Host.Db.Path));
 
         Assert.True(report.Capabilities.Remote);
         Assert.True(report.Capabilities.AppList);
@@ -27,6 +27,15 @@ public class ProtocolTests
         Assert.Equal(3, report.AppCount);
         Assert.Equal(2022, report.Info.ModelYear);
         Assert.Equal(3, t.Host.Apps.List(id).Count);
+    }
+
+    // Windows: SQLite đang giữ file để ghi → phải mở với FileShare.ReadWrite (File.ReadAllText chỉ cho FileShare.Read).
+    private static string ReadShared(string path)
+    {
+        if (!File.Exists(path)) return "";
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var r = new StreamReader(fs, System.Text.Encoding.Latin1);
+        return r.ReadToEnd();
     }
 
     [Fact]
