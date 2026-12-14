@@ -49,7 +49,7 @@ public sealed class BackupService(Database db)
         if (root["format"]?.ToString() != "framelink-backup") throw new InvalidDataException("Không phải file sao lưu FrameLink.");
         using var c = db.Open();
         using var tx = c.BeginTransaction();
-        foreach (var t in Tables.Reverse()) c.Execute($"DELETE FROM {t}", transaction: tx);
+        foreach (var t in Enumerable.Reverse(Tables)) c.Execute($"DELETE FROM {t}", transaction: tx);
         var count = 0;
         foreach (var t in Tables)
         {

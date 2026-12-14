@@ -128,7 +128,7 @@ public sealed partial class LanScanner(DeviceRepository devices)
             {
                 if (ua.Address.AddressFamily != AddressFamily.InterNetwork || ua.IPv4Mask is null) continue;
                 var prefix = ua.PrefixLength < 24 ? 24 : ua.PrefixLength; // giới hạn tối đa 254 host
-                var ip = BitConverter.ToUInt32(ua.Address.GetAddressBytes().Reverse().ToArray());
+                var ip = BitConverter.ToUInt32(Enumerable.Reverse(ua.Address.GetAddressBytes()).ToArray());
                 var mask = prefix == 0 ? 0u : uint.MaxValue << (32 - prefix);
                 var network = ip & mask;
                 var count = (1u << (32 - prefix)) - 2;
@@ -136,7 +136,7 @@ public sealed partial class LanScanner(DeviceRepository devices)
                 {
                     var host = network + i;
                     if (host == ip) continue;
-                    yield return new IPAddress(BitConverter.GetBytes(host).Reverse().ToArray());
+                    yield return new IPAddress(Enumerable.Reverse(BitConverter.GetBytes(host)).ToArray());
                 }
             }
         }
